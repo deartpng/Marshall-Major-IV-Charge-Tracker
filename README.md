@@ -24,7 +24,7 @@
    ```
 4. В папке «Программы» появится приложение **«Заряд Marshall»** с фирменной иконкой, а в верхней строке меню — фоновый индикатор:
 
-<img width="482" height="512" alt="Снимок экрана — 2026-12-28 в 22 38 01" src="https://github.com/user-attachments/assets/c46aed12-b29b-414d-b752-fde73b545c3d" />
+                    <img width="482" height="512" alt="Снимок экрана — 2026-12-28 в 22 38 01" src="https://github.com/user-attachments/assets/c46aed12-b29b-414d-b752-fde73b545c3d" />
 
 
 ### 🪟 Windows 10 / 11
