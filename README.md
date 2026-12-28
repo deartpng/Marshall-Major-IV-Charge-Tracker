@@ -29,3 +29,6 @@
 
 ### 🌐 Веб-версия (для любого устройства)
 Скачайте файл **`index.html`** и откройте его в любом современном браузере (Chrome, Edge, Safari) — при желании его можно закрепить как отдельное окно/приложение.
+<img width="108" height="30" alt="Снимок экрана — 2026-12-28 в 22 38 33" src="https://github.com/user-attachments/assets/36a23499-1088-4eb6-9682-b8e0d5435f52" />
+<img width="482" height="512" alt="Снимок экрана — 2026-12-28 в 22 38 01" src="https://github.com/user-attachments/assets/51aa34d9-c9c3-469c-b0bb-ea29973e59d7" />
+
