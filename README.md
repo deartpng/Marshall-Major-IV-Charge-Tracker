@@ -24,7 +24,8 @@
    ```
 4. В папке «Программы» появится приложение **«Заряд Marshall»** с фирменной иконкой, а в верхней строке меню — фоновый индикатор:
 
-<img src="https://github.com" width="280" />
+<img width="482" height="512" alt="Снимок экрана — 2026-12-28 в 22 38 01" src="https://github.com/user-attachments/assets/c46aed12-b29b-414d-b752-fde73b545c3d" />
+
 
 ### 🪟 Windows 10 / 11
 1. Скачайте файл `Install-Marshall-Charge.bat`.
@@ -33,5 +34,5 @@
 
 ### 🌐 Веб-версия (для любого устройства)
 Скачайте файл `index.html` и откройте его в любом современном браузере (Chrome, Edge, Safari) — при желании его можно закрепить как отдельное окно/приложение:
+<img width="2032" height="1054" alt="Снимок экрана — 2026-12-28 в 22 46 19" src="https://github.com/user-attachments/assets/e69daa29-add6-4c5a-b303-4f1b44973872" />
 
-<img src="https://github.com" width="600" />
