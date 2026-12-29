@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Заряд Marshall Major IV</title>
+<style>
+  :root { --bg: #141414; --card: #1f1f1f; --accent: #d4af37; --blue: #0a84ff; --text: #f5f5f7; --sub: #9a9a9e; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+  .card { background: var(--card); border: 1px solid #2e2e2e; border-radius: 18px; padding: 24px; width: 100%; max-width: 360px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+  .logo { font-family: Georgia, serif; font-style: italic; font-weight: bold; font-size: 24px; color: var(--accent); letter-spacing: 1px; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--sub); margin-bottom: 20px; }
+  .percent { font-size: 36px; font-weight: 700; margin: 4px 0; }
+  .music { font-size: 14px; color: var(--accent); margin-bottom: 14px; font-weight: 500; }
+  .bar-bg { background: #333; border-radius: 99px; height: 14px; overflow: hidden; margin-bottom: 18px; }
+  .bar-fill { background: linear-gradient(90deg, #0a84ff, #38b6ff); height: 100%; width: 0%; transition: width 0.6s ease; }
+  .stats { background: #171717; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.7; color: #d1d1d6; margin-bottom: 18px; }
+  .btns { display: grid; gap: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { background: #2c2c2e; color: #fff; border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 500; cursor: pointer; transition: 0.15s; }
+  button:hover { background: #3a3a3c; }
+  button.primary { background: var(--blue); }
+  button.primary:hover { background: #0070e0; }
+  input[type="time"] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #3a3a3c; background: #141414; color: #fff; font-size: 16px; margin-bottom: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">Marshall</div>
+  <div class="subtitle">Major IV · Трекер зарядки</div>
+
+  <!-- Экран 1: Выбор начального заряда -->
+  <div id="view-setup">
+    <p style="font-size:14px; color:#d1d1d6; margin-top:0;">Укажите примерный заряд перед подключением кабеля:</p>
+    <div class="btns">
+      <button class="primary" onclick="startCharge(35)">~35% (средний заряд)</button>
+      <button onclick="startCharge(10)">~10% (почти разряжены)</button>
+      <button onclick="startCharge(60)">~60% (больше половины)</button>
+      <button id="btn-back-bat" class="hidden" onclick="showView('view-main')">Назад</button>
+    </div>
+  </div>
+
+  <!-- Экран 2: Ввод времени -->
+  <div id="view-time" class="hidden">
+    <p style="font-size:14px; color:#d1d1d6; margin-top:0;">Во сколько поставили на зарядку?</p>
+    <input type="time" id="time-input">
+    <div class="row">
+      <button class="primary" onclick="applyCustomTime()">Далее</button>
+      <button onclick="showView('view-main')">Назад</button>
+    </div>
+  </div>
+
+  <!-- Экран 3: Основной прогресс -->
+  <div id="view-main" class="hidden">
+    <div class="percent" id="ui-pct">~35%</div>
+    <div class="music" id="ui-music">Запас: ~28 ч музыки</div>
+    <div class="bar-bg"><div class="bar-fill" id="ui-bar"></div></div>
+    <div class="stats" id="ui-stats"></div>
+    <div class="btns">
+      <div class="row">
+        <button onclick="openTimePicker()">Указать время</button>
+        <button onclick="openReset()">Сбросить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "marshall_charge_web_v1";
+let pendingStartTs = null;
+
+function batToMin(b) { return b <= 80 ? (b / 80) * 115 : 115 + ((b - 80) / 20) * 65; }
+function minToBat(m) { return m <= 0 ? 0 : (m <= 115 ? (m / 115) * 80 : (m >= 180 ? 100 : 80 + ((m - 115) / 65) * 20)); }
+function fmtDur(mins) {
+  const m = Math.max(0, Math.round(mins));
+  if (m < 60) return m + " мин";
+  const h = Math.floor(m / 60), r = m % 60;
+  return r > 0 ? `${h} ч ${r} мин` : `${h} ч`;
+}
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function showView(id) {
+  ["view-setup", "view-time", "view-main"].forEach(v => document.getElementById(v).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+function getState() {
+  try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; }
+}
+function saveState(st) { localStorage.setItem(KEY, JSON.stringify(st)); }
+
+function startCharge(bat) {
+  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  const st = { startTs: pendingStartTs || Date.now(), startBat: bat, notified: false };
+  pendingStartTs = null;
+  saveState(st);
+  render();
+  showView("view-main");
+}
+function openReset() {
+  pendingStartTs = null;
+  document.getElementById("btn-back-bat").classList.remove("hidden");
+  showView("view-setup");
+}
+function openTimePicker() {
+  const st = getState();
+  document.getElementById("time-input").value = fmtTime(st ? st.startTs : Date.now());
+  showView("view-time");
+}
+function applyCustomTime() {
+  const val = document.getElementById("time-input").value;
+  if (!val) return;
+  const [h, m] = val.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1);
+  pendingStartTs = d.getTime();
+  document.getElementById("btn-back-bat").classList.remove("hidden");
+  showView("view-setup");
+}
+
+function render() {
+  const st = getState();
+  if (!st) return;
+  const elMin = Math.max(0, (Date.now() - st.startTs) / 60000);
+  const baseMin = batToMin(st.startBat);
+  const curMin = baseMin + elMin;
+  const exactBat = Math.min(100, minToBat(curMin));
+  const estBat = Math.round(exactBat);
+  const leftMin = Math.max(0, Math.round(180 - curMin));
+  const finishTs = st.startTs + Math.max(0, 180 - baseMin) * 60000;
+  const musicHours = Math.round((exactBat / 100) * 80);
+
+  document.getElementById("ui-bar").style.width = exactBat + "%";
+  if (estBat >= 100) {
+    document.getElementById("ui-pct").textContent = "✅ ~100%";
+    document.getElementById("ui-music").textContent = "Запас: ~80 ч музыки · Полностью заряжены";
+    document.getElementById("ui-stats").innerHTML = `• Старт: <b>${fmtTime(st.startTs)}</b> (от ~${st.startBat}%)<br>• На зарядке: <b>${fmtDur(elMin)}</b>`;
+    if (!st.notified) {
+      st.notified = true; saveState(st);
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Marshall Major IV", { body: "Наушники заряжены на ~100% (~80 ч музыки)!" });
+      }
+    }
+  } else {
+    document.getElementById("ui-pct").textContent = `~${estBat}%`;
+    document.getElementById("ui-music").textContent = `Запас: ~${musicHours} ч музыки`;
+    document.getElementById("ui-stats").innerHTML = `• Старт: <b>${fmtTime(st.startTs)}</b> (база ~${st.startBat}%)<br>• Прошло: <b>${fmtDur(elMin)}</b><br>• Готово в <b>~${fmtTime(finishTs)}</b> (осталось ~${fmtDur(leftMin)})`;
+  }
+}
+
+if (getState()) { render(); showView("view-main"); } else { showView("view-setup"); }
+setInterval(render, 1000);
+</script>
+</body>
+</html>
